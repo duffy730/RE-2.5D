@@ -1,73 +1,66 @@
+using JetBrains.Annotations;
 using Unity.VisualScripting;
 using UnityEditor.Rendering.LookDev;
 using UnityEngine;
+using UnityEngine.InputSystem.XR;
 
 public class PlayerConroller : MonoBehaviour
 {
-    private PlayerControle Controles;
+    [Header("Movement")]
+    public float speed = 5f;
 
-    [SerializeField] private Vector2 _moveInput;
+    private PlayerControle Controls;
+    private Vector2 moveInput;
 
-    private Vector3 _movementDirection;
-    private CharacterController _characterController;
-
-    public float _walkSpeed;
-    public float _gravity = -9.81f;
-    private float _velocityY = -5f;
+    private CharacterController controller;
+    private Animator animator;
 
     private void Awake()
     {
-        Controles = new PlayerControle();
+        Controls = new PlayerControle();
 
-        Controles.Player.Move.performed += context => _moveInput = context.ReadValue<Vector2>();
-        Controles.Player.Move.canceled += context => _moveInput = Vector2.zero;
+        Controls.Player.Move.performed += ctx => moveInput = ctx.ReadValue<Vector2>();
+        Controls.Player.Move.canceled += ctx => moveInput = Vector2.zero;
     }
-     
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    
     void Start()
     {
-        _characterController = GetComponent<CharacterController>();
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        MovePlayer();
+        controller = GetComponent<CharacterController>();
+        animator = GetComponent<Animator>();
     }
 
     private void OnEnable()
     {
-        Controles.Enable();
+        Controls.Enable();
     }
 
     private void OnDisable()
     {
-        Controles.Disable();
+        Controls.Disable();
     }
 
-    void MovePlayer()
+    void Update()
     {
-        _movementDirection = new Vector3(_moveInput.x, 0f, _moveInput.y).normalized;
+        // NORMALIZA O INPUT (evita diagonal mais rápida)
+        Vector2 input = moveInput.normalized;
 
-        Vector3 horizontalMove = _movementDirection * _walkSpeed;
+        // MOVIMENTO NO MUNDO 3D
+        Vector3 move = new Vector3(input.x, 0f, input.y);
 
-        if (_movementDirection != Vector3.zero)
-        {
-            Quaternion targetRotation = Quaternion.LookRotation(_movementDirection);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 10f * Time.deltaTime);
-        }
+        controller.Move(move * speed * Time.deltaTime);
 
-        // Gravidade
-        if (_characterController.isGrounded && _velocityY < 0)
-        {
-            _velocityY = -5f;
-        }
+        // VELOCIDADE DE TRANSIÇÃO
+        float currentSpeed = input.magnitude;
 
-        _velocityY += _gravity * Time.deltaTime;
+        // ENVIA PRO ANIMATOR
+        animator.SetFloat("MoveX", input.x);
+        animator.SetFloat("MoveY", input.y);
+        animator.SetFloat("Speed", currentSpeed);
+    }
 
-        Vector3 verticalMove = new Vector3(0, _velocityY, 0);
-
-        // Aplica os dois movimentos separados
-        _characterController.Move((horizontalMove + verticalMove) * Time.deltaTime);
+    void LateUpdate()
+    {
+        // FAZ O SPRITE OLHAR PRA CÂMERA (2.5D)
+        transform.forward = Camera.main.transform.forward;
     }
 }
