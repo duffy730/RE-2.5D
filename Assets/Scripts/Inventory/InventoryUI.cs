@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 public class InventoryUI : MonoBehaviour
 {
     public GameObject inventoryPanel;
+    public GameObject hudUI;
+
     private PlayerControle controls;
     private PlayerController player;
 
@@ -36,7 +38,7 @@ public class InventoryUI : MonoBehaviour
     {
         inventoryPanel.SetActive(false);
 
-        player = FindObjectOfType<PlayerController>();
+        player = FindAnyObjectByType<PlayerController>();
     }
 
     void Update() 
@@ -59,14 +61,16 @@ public class InventoryUI : MonoBehaviour
 
         inventoryPanel.SetActive(inventarioAtivo);
 
+        hudUI.SetActive(!inventarioAtivo);
+
         if (inventarioAtivo)
         {
             Time.timeScale = 0f;
 
             player.SetMovimento(false);
 
-            /* Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true; */
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
         else
         {
@@ -74,8 +78,8 @@ public class InventoryUI : MonoBehaviour
 
             player.SetMovimento(true);
 
-            /* Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false; */
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false; 
         }
     }
 

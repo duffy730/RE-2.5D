@@ -1,19 +1,23 @@
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 public class PlayerHealth : MonoBehaviour
 {
     [Header("Vida")]
-    public int maxHealth = 100;
+    public float maxHealth = 100;
+    private float currentHealth;
 
-    private int currentHealth;
+    [Header("HUD Circular")]
+    public Image healthCircle;
 
     void Start()
     {
         currentHealth = maxHealth;
+        UpdateHUD();
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(float damage)
     {
         currentHealth -= damage;
 
@@ -24,6 +28,23 @@ public class PlayerHealth : MonoBehaviour
         {
             Die();
         }
+
+        UpdateHUD();
+    }
+
+    public void Heal(float amount)
+    {
+        currentHealth += amount;
+
+        if (currentHealth > maxHealth)
+            currentHealth = maxHealth;
+
+        UpdateHUD();
+    }
+
+    void UpdateHUD()
+    {
+        healthCircle.fillAmount = currentHealth / maxHealth;
     }
 
     void Die()

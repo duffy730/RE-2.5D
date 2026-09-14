@@ -1,8 +1,13 @@
 using UnityEngine;
 
-public class Item : MonoBehaviour
+public class ItemColetavel : MonoBehaviour
 {
     public ItemData item;
+
+    [Header("Ammo")]
+    public bool isAmmo;
+    public int minAmmo = 1;
+    public int maxAmmo = 8;
 
     [Header("Highlight")]
     private Transform player;
@@ -24,7 +29,11 @@ public class Item : MonoBehaviour
 
     private void Update()
     {
-        float distancia = Vector3.Distance(transform.position, player.position);
+        float distancia =
+            Vector3.Distance(
+                transform.position,
+                player.position
+            );
 
         if (distancia <= distanciaHighlight)
         {
@@ -43,13 +52,46 @@ public class Item : MonoBehaviour
 
     void DesativarHighlight()
     {
-        objectRenderer.material.color = corOriginal;
+        objectRenderer.material.color =
+            corOriginal;
     }
 
     public void Coletar(Inventory inventory)
     {
-        inventory.AdicionarItem(item);
-        
+        if (!isAmmo)
+        {
+            inventory.AdicionarItem(item);
+        }
+
+        // Se for munição
+        if (isAmmo)
+        {
+            PlayerController playerShoot = FindFirstObjectByType<PlayerController>();
+
+            if (playerShoot != null)
+            {
+                int randomAmmo =
+                    Random.Range(minAmmo, maxAmmo + 1);
+
+                playerShoot.currentAmmo += randomAmmo;
+
+                // Limite máximo
+                if (playerShoot.currentAmmo >
+                    playerShoot.maxAmmo)
+                {
+                    playerShoot.currentAmmo =
+                        playerShoot.maxAmmo;
+                }
+
+
+                Debug.Log(
+                    "Pegou " +
+                    randomAmmo +
+                    " munições"
+                );
+            }
+        }
+
         Destroy(gameObject);
     }
 }

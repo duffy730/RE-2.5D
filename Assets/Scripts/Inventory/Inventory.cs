@@ -16,6 +16,13 @@ public class Inventory : MonoBehaviour
         AtualizarUI();
     }
 
+    public void RemoverItem(ItemData item)
+    {
+        _itens.Remove(item);
+
+        AtualizarUI();
+    }
+
     void AtualizarUI()
     {
         for (int i = 0; i < slots.Length; i++)

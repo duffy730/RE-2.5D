@@ -4,19 +4,24 @@ public class EnemyAI : MonoBehaviour
 {
     [Header("Referências")]
     public Transform player;
+
     private PlayerHealth playerHealth;
 
-
     [Header("Movimento")]
-    public float speed = 3f;
+    public float speed = 1f;
     public float stopDistance = 1.5f;
+
+    [Header("Gravidade")]
+    public float gravity = -20f;
+    private float verticalVelocity;
 
     [Header("Detecção")]
     public float detectionRange = 10f;
 
     [Header("Ataque")]
-    public int damage = 35;
+    public int damage = 60;
     public float attackCooldown = 1f;
+
     private float attackTimer;
 
     private CharacterController controller;
@@ -25,9 +30,9 @@ public class EnemyAI : MonoBehaviour
     void Start()
     {
         controller = GetComponent<CharacterController>();
-        //animator = GetComponent<Animator>();
 
-        // procura automaticamente o player
+        animator = GetComponentInChildren<Animator>();
+
         if (player == null)
         {
             player = GameObject.FindGameObjectWithTag("Player").transform;
@@ -40,10 +45,10 @@ public class EnemyAI : MonoBehaviour
     {
         if (player == null) return;
 
-        // distância até o player
+        ApplyGravity();
+
         float distance = Vector3.Distance(transform.position, player.position);
 
-        // verifica se o player está perto
         if (distance <= detectionRange)
         {
             FollowPlayer(distance);
@@ -53,34 +58,54 @@ public class EnemyAI : MonoBehaviour
             Idle();
         }
 
-        // sprite olha pra câmera
-        transform.forward = Camera.main.transform.forward;
+        if (Camera.main != null)
+        {
+            transform.forward = Camera.main.transform.forward;
+        }
     }
 
     void FollowPlayer(float distance)
     {
-        // direção até o player
         Vector3 direction = (player.position - transform.position).normalized;
-
-        // remove inclinação vertical
         direction.y = 0;
 
-        // move somente se não estiver muito perto
+        Vector3 move = Vector3.zero;
+
         if (distance > stopDistance)
         {
-            controller.Move(direction * speed * Time.deltaTime);
+            move = direction * speed;
 
-            // animação
-            //animator.SetFloat("MoveX", direction.x);
-            //animator.SetFloat("MoveY", direction.z);
-            //animator.SetFloat("Speed", 1f);
+            if (animator != null)
+            {
+                animator.SetFloat("MoveX", direction.x);
+                animator.SetFloat("MoveY", direction.z);
+                animator.SetFloat("Speed", 1f);
+            }
         }
         else
         {
-            //animator.SetFloat("Speed", 0f);
+            if (animator != null)
+            {
+                animator.SetFloat("Speed", 0f);
+            }
 
             Attack();
         }
+
+        // gravidade
+        move.y = verticalVelocity;
+
+        controller.Move(move * Time.deltaTime);
+    }
+
+    void ApplyGravity()
+    {
+        if (controller.isGrounded && verticalVelocity < 0)
+        {
+            verticalVelocity = -2f;
+        }
+
+        verticalVelocity += gravity * Time.deltaTime;
     }
 
     void Attack()
@@ -91,6 +116,11 @@ public class EnemyAI : MonoBehaviour
         {
             attackTimer = 0f;
 
+            if (animator != null)
+            {
+                animator.SetTrigger("Atack");
+            }
+
             playerHealth.TakeDamage(damage);
 
             Debug.Log("Zumbi atacou!");
@@ -99,6 +129,14 @@ public class EnemyAI : MonoBehaviour
 
     void Idle()
     {
-        animator.SetFloat("Speed", 0f);
+        if (animator != null)
+        {
+            animator.SetFloat("Speed", 0f);
+        }
+
+        Vector3 gravityMove = Vector3.zero;
+        gravityMove.y = verticalVelocity;
+
+        controller.Move(gravityMove * Time.deltaTime);
     }
 }
