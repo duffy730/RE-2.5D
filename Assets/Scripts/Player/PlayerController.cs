@@ -21,6 +21,9 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private int maxLife = 100;
     public int currentLife;
 
+    [Header("Run")]
+    [SerializeField] private bool correndo = false;
+
     [Header("Gravity")]
     [SerializeField] private float gravity = -20f;
     private float velocityY;
@@ -79,6 +82,20 @@ public class PlayerController : MonoBehaviour
         controls.Player.Move.canceled += ctx =>
         {
             moveInput = Vector2.zero;
+        };
+
+        // CORRER
+        controls.Player.Run.performed += ctx =>
+        {
+            if (correndo == false)
+            {
+                Correr();
+            }
+            else
+            {
+                PararDeCorrer();
+            }
+                
         };
 
         // INTERAÇÃO
@@ -178,12 +195,6 @@ public class PlayerController : MonoBehaviour
 
     private void HandleMovement()
     {
-        // Reduz a velocidade de movimento ao mirar
-        //if (aiming)
-        //{
-        //    speed = speed / 1.5f; 
-        //}
-
         Vector2 input = moveInput.normalized;
 
         // Direção da câmera
@@ -208,6 +219,11 @@ public class PlayerController : MonoBehaviour
             moveDirection.Normalize();
         }
 
+        if (correndo == true && moveInput.sqrMagnitude == 0)
+        {
+            PararDeCorrer();
+        }
+
         // Guarda a direção real do movimento
         if (moveDirection.sqrMagnitude > 0.01f)
         {
@@ -226,6 +242,24 @@ public class PlayerController : MonoBehaviour
         finalMove.y = velocityY;
 
         controller.Move(finalMove * Time.deltaTime);
+    }
+
+    public void Correr()
+    {
+        if (correndo == false && moveInput.sqrMagnitude > 0.01f)
+        {
+            correndo = true;
+            speed = 4f;
+        }
+    }
+
+    public void PararDeCorrer()
+    {
+        if (correndo == true)
+        {
+            correndo = false;
+            speed = 2f;
+        }
     }
 
     // =========================================================
@@ -287,11 +321,6 @@ public class PlayerController : MonoBehaviour
         }
 
         // Simplificado: Define a velocidade de movimento atual
-        animator.SetFloat(
-            "MoveSpeed",
-            movementSpeed
-        );
-
         animator.SetFloat(
             "Speed",
             movementSpeed
